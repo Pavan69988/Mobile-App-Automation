@@ -3,9 +3,11 @@ import { Browser } from 'webdriverio';
 export class LoginPage {
     private driver: Browser;
     private locPrefix: string;
+    private region: string;
 
     constructor(driver: Browser, region: string) {
         this.driver = driver;
+        this.region = region.toUpperCase();
         this.locPrefix = this.getLocatorPrefix(region);
     }
 
@@ -43,7 +45,10 @@ export class LoginPage {
     private get closeBtn() { return this.driver.$('android=new UiSelector().resourceId("modal-close-btn")'); }
 
     // Casino locators
-    private get casinoTab() { return this.driver.$('~Casino'); }
+    private get casinoTab() {
+        const name = this.region === 'MZ' ? 'Jogos' : 'Casino';
+        return this.driver.$(`~${name}`);
+    }
     private get favouriteGame() { return this.driver.$('android=new UiSelector().description("Favourite Game").instance(0)'); }
     private get playBtn() { return this.driver.$('android=new UiSelector().text("Play")'); }
 
@@ -62,6 +67,8 @@ export class LoginPage {
     private get swipeBet() { return this.driver.$('android=new UiSelector().text("Swipe Beticon")'); }
     private get continueInSwipeBet() { return this.driver.$('android=new UiSelector().description("Continue")'); }
     private get filterButton() { return this.driver.$('android=new UiSelector().className("android.widget.Image").instance(1)'); }
+    private get languageSelector() { return this.driver.$(`id=${this.locPrefix}languageSelector`); }
+    private get englishOption() { return this.driver.$('android=new UiSelector().text("English")'); }
 
 
     private async scrollToAccessibilityId(accessibilityId: string) {
@@ -217,7 +224,10 @@ export class LoginPage {
 
     async navigateToEsports() {
         await this.clickSport();
-        await this.clickMenuDropdown();
+        try { await this.clickMenuDropdown(); }
+        catch (e) {
+            console.log("Menu dropdown not found")
+        }
         await this.clickEsports();
     }
 
@@ -316,5 +326,27 @@ export class LoginPage {
         const el = await this.filterButton;
         await el.waitForDisplayed({ timeout: 10000 });
         await el.click();
+    }
+
+    async selectEnglishLanguage() {
+        console.log('Attempting to switch language to English...');
+        await this.clickHamburgerMenu();
+
+        try {
+            const selector = await this.languageSelector;
+            await selector.waitForDisplayed({ timeout: 10000 });
+            await selector.click();
+
+            const english = await this.englishOption;
+            await english.waitForDisplayed({ timeout: 10000 });
+            await english.click();
+
+            console.log('English selected. Waiting 5 seconds for reload...');
+            await this.driver.pause(5000);
+        } catch (e: any) {
+            console.log('Language selector not found or already in English: ' + e.message);
+            // Close the menu if we opened it but didn't find the selector
+            await this.driver.back();
+        }
     }
 }

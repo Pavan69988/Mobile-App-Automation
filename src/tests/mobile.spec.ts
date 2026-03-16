@@ -1,4 +1,3 @@
-import '../utils/regionHelper';
 import { test, expect } from '../fixtures/base';
 import * as fs from 'fs';
 import '../config/credentials';

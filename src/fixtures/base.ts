@@ -3,6 +3,7 @@ import { remote } from 'webdriverio';
 import { Browser } from 'webdriverio';
 import { LoginPage } from '../pages/LoginPage';
 import { Credentials, getCredentialsForRegion } from '../config/credentials';
+import { REGION_TEST_MAP } from '../config/regionTestMap';
 
 // Type definitions for the fixture
 type AppiumWorkerFixtures = {
@@ -14,6 +15,7 @@ type AppiumFixtures = {
     driver: Browser;
     loginPage: LoginPage;
     userCredentials: Credentials;
+    autoSkipByRegion: void;
 };
 
 const getAppPackageForRegion = (region: string) => {
@@ -99,6 +101,13 @@ export const test = base.extend<AppiumFixtures, AppiumWorkerFixtures>({
             console.log('No permission popup detected, continuing...');
         }
 
+        // --- NEW: Language Switching for Specific Regions ---
+        if (['MZ', 'TZ'].includes(region.toUpperCase())) {
+            console.log(`Region ${region} detected. Switching language to English...`);
+            const loginPage = new LoginPage(sharedDriver, region);
+            await loginPage.selectEnglishLanguage();
+        }
+
         try {
             await use(sharedDriver);
         } finally {
@@ -126,7 +135,22 @@ export const test = base.extend<AppiumFixtures, AppiumWorkerFixtures>({
     userCredentials: async ({ region }, use) => {
         const creds = getCredentialsForRegion(region);
         await use(creds);
-    }
+    },
+
+    autoSkipByRegion: [async ({ region }, use, testInfo) => {
+        const title = testInfo.title;
+        // Extract T1, T2, T16 etc
+        const match = title.match(/^T\d+/);
+        if (match) {
+            const testId = match[0];
+            const allowedTests = REGION_TEST_MAP[region.toUpperCase()] || [];
+            if (!allowedTests.includes(testId)) {
+                // console.log(`Skipping ${testId} for region ${region}`);
+                test.skip(true, `Skipping ${testId} for region ${region}`);
+            }
+        }
+        await use();
+    }, { scope: 'test', auto: true }]
 });
 
 export { expect } from '@playwright/test';

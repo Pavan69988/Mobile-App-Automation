@@ -17,8 +17,8 @@ export const REGIONAL_CREDENTIALS: Record<string, Credentials> = {
         password: '12345'
     },
     BW: {
-        mobile: '964079720', // Placeholder
-        password: '12345'
+        mobile: '55555551', // Placeholder
+        password: '55474892'
     },
     MZ: {
         mobile: '222262222', // Placeholder
